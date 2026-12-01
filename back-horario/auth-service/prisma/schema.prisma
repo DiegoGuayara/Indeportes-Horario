@@ -20,8 +20,10 @@ model User {
   role         UserRole @default(CONTRACTOR)
   contractorId String?  @unique @db.VarChar(64)
   isActive     Boolean  @default(true)
+  isApproved   Boolean  @default(true)
   createdAt    DateTime @default(now()) @db.DateTime(3)
   updatedAt    DateTime @updatedAt @db.DateTime(3)
 
   @@index([role, isActive])
+  @@index([role, isApproved])
 }

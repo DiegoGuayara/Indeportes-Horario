@@ -1,9 +1,37 @@
 import { Router } from "express";
 import { authenticate } from "../../middlewares/authenticate.js";
 import { authorizeRole } from "../../middlewares/authorize-role.js";
-import { createContractorAccountController, createGuardAccountController } from "./users.controller.js";
+import {
+  approveContractorRegistrationController,
+  createContractorAccountController,
+  createGuardAccountController,
+  getPendingContractorRegistrationsController,
+  rejectContractorRegistrationController,
+  submitContractorRegistrationController,
+} from "./users.controller.js";
 
 const router = Router();
+
+router.post("/register/contractors", submitContractorRegistrationController);
+
+router.get(
+  "/users/contractors/pending",
+  authenticate,
+  authorizeRole("ADMIN"),
+  getPendingContractorRegistrationsController,
+);
+router.patch(
+  "/users/contractors/:userId/approve",
+  authenticate,
+  authorizeRole("ADMIN"),
+  approveContractorRegistrationController,
+);
+router.delete(
+  "/users/contractors/:userId/pending",
+  authenticate,
+  authorizeRole("ADMIN"),
+  rejectContractorRegistrationController,
+);
 
 router.post(
   "/users/contractors",

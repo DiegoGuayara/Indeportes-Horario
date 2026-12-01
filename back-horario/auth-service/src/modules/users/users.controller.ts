@@ -1,5 +1,78 @@
 import type { RequestHandler } from "express";
-import { UsersServiceError, createContractorAccount, createGuardAccount } from "./users.service.js";
+import {
+  UsersServiceError,
+  approveContractorRegistration,
+  createContractorAccount,
+  createGuardAccount,
+  getPendingContractorRegistrations,
+  rejectContractorRegistration,
+  submitContractorRegistration,
+} from "./users.service.js";
+
+export const submitContractorRegistrationController: RequestHandler = async (req, res) => {
+  try {
+    const registration = await submitContractorRegistration(req.body);
+    res.status(201).json({
+      data: { email: registration.email, contractorId: registration.contractorId },
+      message: "Solicitud recibida. El administrador debe aprobarla antes de que puedas iniciar sesión.",
+    });
+  } catch (error) {
+    if (error instanceof UsersServiceError) {
+      res.status(error.statusCode).json({ message: error.message });
+      return;
+    }
+    console.error("No se pudo recibir la solicitud del contratista:", error);
+    res.status(500).json({ message: "No se pudo enviar la solicitud de registro." });
+  }
+};
+
+export const getPendingContractorRegistrationsController: RequestHandler = async (_req, res) => {
+  try {
+    const registrations = await getPendingContractorRegistrations();
+    res.status(200).json({ data: registrations, total: registrations.length });
+  } catch (error) {
+    console.error("No se pudieron consultar las solicitudes de contratistas:", error);
+    res.status(500).json({ message: "No se pudieron consultar las solicitudes." });
+  }
+};
+
+export const approveContractorRegistrationController: RequestHandler = async (req, res) => {
+  try {
+    const userId = req.params.userId;
+    if (typeof userId !== "string") {
+      res.status(400).json({ message: "El identificador de la solicitud no es válido." });
+      return;
+    }
+    await approveContractorRegistration(userId);
+    res.status(200).json({ message: "Solicitud aprobada. El contratista ya puede iniciar sesión." });
+  } catch (error) {
+    if (error instanceof UsersServiceError) {
+      res.status(error.statusCode).json({ message: error.message });
+      return;
+    }
+    console.error("No se pudo aprobar la solicitud del contratista:", error);
+    res.status(500).json({ message: "No se pudo aprobar la solicitud." });
+  }
+};
+
+export const rejectContractorRegistrationController: RequestHandler = async (req, res) => {
+  try {
+    const userId = req.params.userId;
+    if (typeof userId !== "string") {
+      res.status(400).json({ message: "El identificador de la solicitud no es válido." });
+      return;
+    }
+    await rejectContractorRegistration(userId);
+    res.status(200).json({ message: "Solicitud rechazada." });
+  } catch (error) {
+    if (error instanceof UsersServiceError) {
+      res.status(error.statusCode).json({ message: error.message });
+      return;
+    }
+    console.error("No se pudo rechazar la solicitud del contratista:", error);
+    res.status(500).json({ message: "No se pudo rechazar la solicitud." });
+  }
+};
 
 export const createContractorAccountController: RequestHandler = async (req, res) => {
   try {

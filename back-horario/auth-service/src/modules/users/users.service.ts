@@ -1,5 +1,14 @@
 import bcrypt from "bcryptjs";
-import { createContractorUser, createGuardUser, findUserByContractorId, findUserByEmail } from "../auth/auth.repository.js";
+import {
+  approveContractorRegistrationById,
+  createContractorRegistration,
+  createContractorUser,
+  createGuardUser,
+  findPendingContractorRegistrations,
+  findUserByContractorId,
+  findUserByEmail,
+  rejectContractorRegistrationById,
+} from "../auth/auth.repository.js";
 
 export class UsersServiceError extends Error {
   constructor(
@@ -31,16 +40,19 @@ function validateCredentials(input: unknown) {
   return { email: email.trim().toLowerCase(), password };
 }
 
+function validateContractorId(input: unknown) {
+  if (typeof input !== "string" || !input.trim() || input.trim().length > 64) {
+    throw new UsersServiceError(400, "Debes enviar un código de contratista válido.");
+  }
+  return input.trim();
+}
+
 export const createContractorAccount = async (input: unknown) => {
   const { email, password } = validateCredentials(input);
-  const contractorId = (input as Record<string, unknown>).contractorId;
-
-  if (typeof contractorId !== "string" || !contractorId.trim() || contractorId.length > 64) {
-    throw new UsersServiceError(400, "Debes enviar un contractorId válido.");
-  }
+  const contractorId = validateContractorId((input as Record<string, unknown>).contractorId);
 
   const normalizedEmail = email;
-  const normalizedContractorId = contractorId.trim();
+  const normalizedContractorId = contractorId;
 
   if (await findUserByEmail(normalizedEmail)) {
     throw new UsersServiceError(409, "Ya existe una cuenta con ese correo.");
@@ -64,6 +76,40 @@ export const createContractorAccount = async (input: unknown) => {
     }
     throw error;
   }
+};
+
+export const submitContractorRegistration = async (input: unknown) => {
+  const { email, password } = validateCredentials(input);
+  const contractorId = validateContractorId((input as Record<string, unknown>).contractorId);
+
+  if (await findUserByEmail(email)) {
+    throw new UsersServiceError(409, "Ya existe una cuenta o solicitud con ese correo.");
+  }
+  if (await findUserByContractorId(contractorId)) {
+    throw new UsersServiceError(409, "Ese código ya tiene una cuenta o solicitud registrada.");
+  }
+
+  const passwordHash = await bcrypt.hash(password, 12);
+  try {
+    return await createContractorRegistration({ email, passwordHash, contractorId });
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      throw new UsersServiceError(409, "Ya existe una solicitud con esos datos.");
+    }
+    throw error;
+  }
+};
+
+export const getPendingContractorRegistrations = () => findPendingContractorRegistrations();
+
+export const approveContractorRegistration = async (id: string) => {
+  const updated = await approveContractorRegistrationById(id);
+  if (!updated) throw new UsersServiceError(404, "La solicitud no existe o ya fue revisada.");
+};
+
+export const rejectContractorRegistration = async (id: string) => {
+  const deleted = await rejectContractorRegistrationById(id);
+  if (!deleted) throw new UsersServiceError(404, "La solicitud no existe o ya fue revisada.");
 };
 
 export const createGuardAccount = async (input: unknown) => {

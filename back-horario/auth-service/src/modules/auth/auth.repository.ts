@@ -42,3 +42,48 @@ export const createGuardUser = (data: { email: string; passwordHash: string }) =
       createdAt: true,
     },
   });
+
+export const createContractorRegistration = (data: {
+  email: string;
+  passwordHash: string;
+  contractorId: string;
+}) =>
+  prisma.user.create({
+    data: { ...data, role: "CONTRACTOR", isApproved: false },
+    select: {
+      id: true,
+      email: true,
+      role: true,
+      contractorId: true,
+      isApproved: true,
+      createdAt: true,
+    },
+  });
+
+export const findPendingContractorRegistrations = () =>
+  prisma.user.findMany({
+    where: { role: "CONTRACTOR", isApproved: false },
+    select: {
+      id: true,
+      email: true,
+      contractorId: true,
+      createdAt: true,
+    },
+    orderBy: { createdAt: "asc" },
+    take: 100,
+  });
+
+export const approveContractorRegistrationById = async (id: string) => {
+  const result = await prisma.user.updateMany({
+    where: { id, role: "CONTRACTOR", isApproved: false },
+    data: { isApproved: true },
+  });
+  return result.count;
+};
+
+export const rejectContractorRegistrationById = async (id: string) => {
+  const result = await prisma.user.deleteMany({
+    where: { id, role: "CONTRACTOR", isApproved: false },
+  });
+  return result.count;
+};

@@ -4,7 +4,7 @@ import { Icon } from '../../components/Icon'
 import { apiRequest } from '../../lib/api'
 import type { Session } from '../../types/auth'
 
-export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
+export function Login({ onLogin, onRegister }: { onLogin: (session: Session) => void; onRegister: () => void }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -83,6 +83,7 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
           <Icon name="shield" size={18} className="mt-0.5 shrink-0 text-emerald-700" />
           <p className="text-xs leading-5 text-slate-500">Acceso protegido para personal autorizado. Si necesitas ayuda con tu cuenta, contacta al administrador.</p>
         </div>
+        <p className="mt-6 text-center text-xs text-slate-500">¿Eres contratista y aún no tienes cuenta? <button type="button" onClick={onRegister} className="font-semibold text-emerald-800 underline decoration-emerald-300 underline-offset-4 hover:text-emerald-950">Solicita acceso</button></p>
       </div>
       <footer className="pb-4 text-center text-[11px] text-slate-400">© {new Date().getFullYear()} Indeportes Quindío · Sistema de gestión de jornada</footer>
     </section>

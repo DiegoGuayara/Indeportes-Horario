@@ -23,6 +23,10 @@ export const login = async (email: string, password: string) => {
     throw new AuthServiceError(401, "Correo o contraseña incorrectos.");
   }
 
+  if (!user.isApproved) {
+    throw new AuthServiceError(403, "Tu solicitud de acceso está pendiente de aprobación por el administrador.");
+  }
+
   const accessToken = await createAccessToken({
     id: user.id,
     role: user.role,
