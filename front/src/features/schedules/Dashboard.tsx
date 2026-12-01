@@ -4,6 +4,7 @@ import { Icon } from '../../components/Icon'
 import { MetricCard } from '../../components/MetricCard'
 import { apiRequest, type ApiError } from '../../lib/api'
 import { AttendanceCheckIn } from '../attendance/AttendanceCheckIn'
+import { AttendanceReport } from '../attendance/AttendanceReport'
 import type { Session } from '../../types/auth'
 import type { Schedule, ScheduleResponse } from '../../types/schedule'
 import { dayNames } from './scheduleConstants'
@@ -11,7 +12,7 @@ import { ScheduleForm } from './ScheduleForm'
 
 export function Dashboard({ session, onLogout }: { session: Session; onLogout: () => void }) {
   const isAdmin = session.user.role === 'ADMIN'
-  const [activeView, setActiveView] = useState<'overview' | 'schedules'>('overview')
+  const [activeView, setActiveView] = useState<'overview' | 'schedules' | 'attendance'>('overview')
   const [schedules, setSchedules] = useState<Schedule[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -43,8 +44,10 @@ export function Dashboard({ session, onLogout }: { session: Session; onLogout: (
 
   const activeCount = useMemo(() => schedules.filter((schedule) => schedule.isActive).length, [schedules])
   const dayCount = useMemo(() => new Set(schedules.filter((schedule) => schedule.isActive).map((schedule) => schedule.dayOfWeek)).size, [schedules])
-  const title = isAdmin ? (activeView === 'schedules' ? 'Horarios' : 'Panel de control') : 'Mi jornada'
-  const description = isAdmin ? 'Organiza y consulta la programación semanal de los contratistas.' : 'Consulta tus horarios asignados y planifica tu semana.'
+  const title = isAdmin ? (activeView === 'schedules' ? 'Horarios' : activeView === 'attendance' ? 'Asistencia' : 'Panel de control') : 'Mi jornada'
+  const description = isAdmin
+    ? activeView === 'attendance' ? 'Consulta y descarga las marcaciones de entrada y salida.' : 'Organiza y consulta la programación semanal de los contratistas.'
+    : 'Consulta tus horarios asignados y planifica tu semana.'
 
   return <div className="min-h-screen bg-[#f5f7f6] text-slate-900">
     <aside className="fixed inset-y-0 left-0 z-20 hidden w-[254px] flex-col border-r border-slate-200/80 bg-white px-5 py-6 lg:flex">
@@ -53,6 +56,7 @@ export function Dashboard({ session, onLogout }: { session: Session; onLogout: (
       <nav className="mt-3 space-y-1">
         <button onClick={() => setActiveView('overview')} className={`nav-item ${activeView === 'overview' ? 'nav-active' : ''}`}><Icon name="grid" size={18} />Resumen</button>
         <button onClick={() => setActiveView('schedules')} className={`nav-item ${activeView === 'schedules' ? 'nav-active' : ''}`}><Icon name="calendar" size={18} />{isAdmin ? 'Horarios' : 'Mi horario'}{isAdmin && <span className="ml-auto rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">{total}</span>}</button>
+        {isAdmin && <button onClick={() => setActiveView('attendance')} className={`nav-item ${activeView === 'attendance' ? 'nav-active' : ''}`}><Icon name="clock" size={18} />Asistencia</button>}
       </nav>
       <div className="mt-auto rounded-xl bg-[#f1f7f3] p-4">
         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-emerald-700 shadow-sm"><Icon name="shield" size={18} /></div>
@@ -75,9 +79,10 @@ export function Dashboard({ session, onLogout }: { session: Session; onLogout: (
       <main className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div><p className="text-xs font-bold uppercase tracking-[.16em] text-emerald-700">{isAdmin ? 'Administración' : 'Espacio del contratista'}</p><h1 className="mt-2 text-3xl font-semibold tracking-[-.04em] text-slate-900 sm:text-[34px]">{title}</h1><p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">{description}</p></div>
-          {isAdmin && <button className="primary-button self-start sm:self-auto" onClick={() => setShowForm(true)}><Icon name="plus" size={18} />Nuevo horario</button>}
+          {isAdmin && activeView !== 'attendance' && <button className="primary-button self-start sm:self-auto" onClick={() => setShowForm(true)}><Icon name="plus" size={18} />Nuevo horario</button>}
         </div>
 
+        {isAdmin && activeView === 'attendance' ? <AttendanceReport token={session.accessToken} onUnauthorized={onLogout} /> : <>
         <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <MetricCard icon="calendar" label={isAdmin ? 'Horarios registrados' : 'Mis horarios'} value={loading ? '—' : String(total)} detail={isAdmin ? 'En todos los contratistas' : 'Vigentes a la fecha'} accent="green" />
           <MetricCard icon="check" label="Horarios activos" value={loading ? '—' : String(activeCount)} detail="Programaciones habilitadas" accent="blue" />
@@ -100,6 +105,7 @@ export function Dashboard({ session, onLogout }: { session: Session; onLogout: (
           {!loading && schedules.length > 0 && <div className="flex items-center justify-between border-t border-slate-100 px-6 py-3.5 text-[11px] text-slate-400"><span>Mostrando {schedules.length} de {total} horario{schedules.length === 1 ? '' : 's'}</span><span>Zona horaria: Colombia</span></div>}
         </section>
         <footer className="mt-8 flex flex-col justify-between gap-1 text-[10px] text-slate-400 sm:flex-row"><span>Indeportes Quindío · Gestión de jornada</span><span>Los horarios se muestran según su vigencia.</span></footer>
+        </>}
       </main>
     </div>
     {showForm && <ScheduleForm token={session.accessToken} onClose={() => setShowForm(false)} onSaved={loadSchedules} />}
