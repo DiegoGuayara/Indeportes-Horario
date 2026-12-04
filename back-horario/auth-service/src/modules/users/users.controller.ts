@@ -8,10 +8,25 @@ import {
   createContractorAccount,
   createGuardAccount,
   getPendingContractorRegistrations,
+  getUsersDirectory,
   rejectContractorRegistration,
   requestOwnEmailChange,
   submitContractorRegistration,
 } from "./users.service.js";
+
+export const getUsersDirectoryController: RequestHandler = async (req, res) => {
+  try {
+    const result = await getUsersDirectory(req.query);
+    res.status(200).json(result);
+  } catch (error) {
+    if (error instanceof UsersServiceError) {
+      res.status(error.statusCode).json({ message: error.message });
+      return;
+    }
+    console.error("No se pudo consultar el directorio de usuarios:", error);
+    res.status(500).json({ message: "No se pudieron consultar los usuarios." });
+  }
+};
 
 export const changeOwnNameController: RequestHandler = async (req, res) => {
   try {

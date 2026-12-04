@@ -16,6 +16,54 @@ export const findUserByPendingEmail = (pendingEmail: string) =>
 export const findUserById = (id: string) =>
   prisma.user.findUnique({ where: { id } });
 
+type DirectoryRole = "ADMIN" | "CONTRACTOR" | "GUARD";
+type DirectoryFilters = {
+  search?: string;
+  role?: DirectoryRole;
+};
+
+const directoryWhere = ({ search, role }: DirectoryFilters) => ({
+  ...(role ? { role } : {}),
+  ...(search
+    ? {
+        OR: [
+          { name: { contains: search } },
+          { email: { contains: search } },
+          { contractorId: { contains: search } },
+        ],
+      }
+    : {}),
+});
+
+export const findUsersDirectory = async (input: {
+  search?: string;
+  role?: DirectoryRole;
+  skip: number;
+  take: number;
+}) => {
+  const where = directoryWhere(input);
+  const [data, total] = await Promise.all([
+    prisma.user.findMany({
+      where,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        contractorId: true,
+        isActive: true,
+        isApproved: true,
+        createdAt: true,
+      },
+      orderBy: [{ createdAt: "desc" }, { email: "asc" }],
+      skip: input.skip,
+      take: input.take,
+    }),
+    prisma.user.count({ where }),
+  ]);
+  return { data, total };
+};
+
 export const updateUserName = (id: string, name: string) =>
   prisma.user.update({
     where: { id },

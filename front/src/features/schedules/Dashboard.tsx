@@ -7,6 +7,7 @@ import { AttendanceCheckIn } from "../attendance/AttendanceCheckIn";
 import { AttendanceReport } from "../attendance/AttendanceReport";
 import { ContractorRequests } from "../users/ContractorRequests";
 import { ProfileSettings } from "../users/ProfileSettings";
+import { UsersDirectory } from "../users/UsersDirectory";
 import type { Session, User } from "../../types/auth";
 import type { Schedule, ScheduleResponse } from "../../types/schedule";
 import { dayNames } from "./scheduleConstants";
@@ -23,7 +24,7 @@ export function Dashboard({
 }) {
   const isAdmin = session.user.role === "ADMIN";
   const [activeView, setActiveView] = useState<
-    "overview" | "schedules" | "attendance" | "requests" | "profile"
+    "overview" | "schedules" | "attendance" | "requests" | "users" | "profile"
   >("overview");
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [total, setTotal] = useState(0);
@@ -79,30 +80,26 @@ export function Dashboard({
       ).size,
     [schedules],
   );
-  const title = isAdmin
-    ? activeView === "profile"
-      ? "Mi perfil"
-      : activeView === "schedules"
-      ? "Horarios"
-      : activeView === "attendance"
-        ? "Asistencia"
-        : activeView === "requests"
-          ? "Solicitudes"
-          : "Panel de control"
-    : activeView === "profile"
-      ? "Mi perfil"
-      : "Mi jornada";
-  const description = isAdmin
-    ? activeView === "profile"
-      ? "Actualiza tu nombre, correo electrónico y contraseña."
-      : activeView === "attendance"
-      ? "Consulta y descarga las marcaciones de entrada y salida."
-      : activeView === "requests"
-        ? "Revisa y aprueba solicitudes de acceso de contratistas."
-        : "Organiza y consulta la programación semanal de los contratistas."
-    : activeView === "profile"
-      ? "Actualiza tu nombre, correo electrónico y contraseña."
-      : "Consulta tus horarios asignados y planifica tu semana.";
+  const title = {
+    overview: isAdmin ? "Panel de control" : "Mi jornada",
+    schedules: isAdmin ? "Horarios" : "Mi horario",
+    attendance: "Asistencia",
+    requests: "Solicitudes",
+    users: "Usuarios",
+    profile: "Mi perfil",
+  }[activeView];
+  const description = {
+    overview: isAdmin
+      ? "Organiza y consulta la programación semanal de los contratistas."
+      : "Consulta tus horarios asignados y planifica tu semana.",
+    schedules: isAdmin
+      ? "Organiza y consulta la programación semanal de los contratistas."
+      : "Consulta tus horarios asignados y planifica tu semana.",
+    attendance: "Consulta y descarga las marcaciones de entrada y salida.",
+    requests: "Revisa y aprueba solicitudes de acceso de contratistas.",
+    users: "Consulta los perfiles, roles y estado de las cuentas registradas.",
+    profile: "Actualiza tu nombre, correo electrónico y contraseña.",
+  }[activeView];
 
   return (
     <div className="min-h-screen bg-[#f5f7f6] text-slate-900">
@@ -149,6 +146,15 @@ export function Dashboard({
             <Icon name="users" size={18} />
             Mi perfil
           </button>
+          {isAdmin && (
+            <button
+              onClick={() => setActiveView("users")}
+              className={`nav-item ${activeView === "users" ? "nav-active" : ""}`}
+            >
+              <Icon name="users" size={18} />
+              Usuarios
+            </button>
+          )}
           {isAdmin && (
             <button
               onClick={() => setActiveView("requests")}
@@ -202,7 +208,9 @@ export function Dashboard({
               </p>
             </div>
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#e7f2eb] text-xs font-bold text-emerald-900">
-              {(session.user.name || session.user.email).slice(0, 1).toUpperCase()}
+              {(session.user.name || session.user.email)
+                .slice(0, 1)
+                .toUpperCase()}
             </div>
             <button
               onClick={() => setActiveView("profile")}
@@ -236,7 +244,9 @@ export function Dashboard({
             </div>
             {isAdmin &&
               activeView !== "attendance" &&
-              activeView !== "requests" && (
+              activeView !== "requests" &&
+              activeView !== "users" &&
+              activeView !== "profile" && (
                 <button
                   className="primary-button self-start sm:self-auto"
                   onClick={() => setShowForm(true)}
@@ -251,6 +261,11 @@ export function Dashboard({
             <ProfileSettings
               session={session}
               onUserUpdated={onUserUpdated}
+              onUnauthorized={onLogout}
+            />
+          ) : isAdmin && activeView === "users" ? (
+            <UsersDirectory
+              token={session.accessToken}
               onUnauthorized={onLogout}
             />
           ) : isAdmin && activeView === "attendance" ? (

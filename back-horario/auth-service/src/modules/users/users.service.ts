@@ -13,6 +13,7 @@ import {
   findUserByContractorId,
   findUserByEmail,
   findUserByPendingEmail,
+  findUsersDirectory,
   incrementEmailChangeAttempts,
   rejectContractorRegistrationById,
   savePendingEmailChange,
@@ -123,6 +124,53 @@ export const submitContractorRegistration = async (input: unknown) => {
 };
 
 export const getPendingContractorRegistrations = () => findPendingContractorRegistrations();
+
+export const getUsersDirectory = (input: unknown) => {
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    throw new UsersServiceError(400, "Los filtros de usuarios no son válidos.");
+  }
+  const query = input as Record<string, unknown>;
+  const search = query.search;
+  if (
+    search !== undefined &&
+    (typeof search !== "string" || search.length > 191)
+  ) {
+    throw new UsersServiceError(400, "La búsqueda no puede superar 191 caracteres.");
+  }
+  const role = query.role;
+  if (
+    role !== undefined &&
+    role !== "ADMIN" &&
+    role !== "CONTRACTOR" &&
+    role !== "GUARD"
+  ) {
+    throw new UsersServiceError(400, "El filtro de rol no es válido.");
+  }
+  const parsePageValue = (value: unknown, fallback: number, name: string) => {
+    if (value === undefined) return fallback;
+    if (typeof value !== "string" || !/^\d+$/.test(value)) {
+      throw new UsersServiceError(400, `${name} debe ser un entero positivo.`);
+    }
+    const number = Number(value);
+    if (!Number.isSafeInteger(number) || number < 1) {
+      throw new UsersServiceError(400, `${name} debe ser un entero positivo.`);
+    }
+    return number;
+  };
+  const page = parsePageValue(query.page, 1, "page");
+  const limit = parsePageValue(query.limit, 25, "limit");
+  if (limit > 100) {
+    throw new UsersServiceError(400, "limit no puede ser mayor que 100.");
+  }
+  return findUsersDirectory({
+    ...(typeof search === "string" && search.trim()
+      ? { search: search.trim() }
+      : {}),
+    ...(role ? { role } : {}),
+    skip: (page - 1) * limit,
+    take: limit,
+  }).then((result) => ({ ...result, page, limit }));
+};
 
 export const approveContractorRegistration = async (id: string) => {
   const updated = await approveContractorRegistrationById(id);

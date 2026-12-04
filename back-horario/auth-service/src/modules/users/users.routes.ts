@@ -9,6 +9,7 @@ import {
   createContractorAccountController,
   createGuardAccountController,
   getPendingContractorRegistrationsController,
+  getUsersDirectoryController,
   rejectContractorRegistrationController,
   requestOwnEmailChangeController,
   submitContractorRegistrationController,
@@ -17,6 +18,13 @@ import {
 const router = Router();
 
 router.post("/register/contractors", submitContractorRegistrationController);
+
+router.get(
+  "/users",
+  authenticate,
+  authorizeRole("ADMIN"),
+  getUsersDirectoryController,
+);
 
 router.patch("/users/me/name", authenticate, changeOwnNameController);
 router.patch("/users/me/password", authenticate, changeOwnPasswordController);
