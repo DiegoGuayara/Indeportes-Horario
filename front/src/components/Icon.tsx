@@ -73,6 +73,11 @@ export function Icon({
         <path d="M12 5v14M5 12h14" />
       </>
     ),
+    trash: (
+      <>
+        <path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 14h11l1-14M9 7V4h6v3" />
+      </>
+    ),
     shield: (
       <>
         <path d="M12 3 19 6v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z" />

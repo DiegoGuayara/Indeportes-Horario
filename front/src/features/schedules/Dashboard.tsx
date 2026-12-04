@@ -31,6 +31,7 @@ export function Dashboard({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [deactivatingScheduleId, setDeactivatingScheduleId] = useState("");
 
   const loadSchedules = useCallback(async () => {
     setLoading(true);
@@ -62,6 +63,33 @@ export function Dashboard({
       setLoading(false);
     }
   }, [isAdmin, onLogout, session.accessToken]);
+
+  async function deactivateSchedule(schedule: Schedule) {
+    const confirmed = window.confirm(
+      `¿Desactivar el horario de ${schedule.contractorId} para ${dayNames[schedule.dayOfWeek] ?? schedule.dayOfWeek}? Dejará de estar vigente, pero el registro se conservará.`,
+    );
+    if (!confirmed) return;
+
+    setError("");
+    setDeactivatingScheduleId(schedule.id);
+    try {
+      await apiRequest(
+        `/api/schedules/${encodeURIComponent(schedule.id)}`,
+        session.accessToken,
+        { method: "DELETE" },
+      );
+      await loadSchedules();
+    } catch (cause) {
+      if ((cause as ApiError).status === 401) onLogout();
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "No se pudo desactivar el horario.",
+      );
+    } finally {
+      setDeactivatingScheduleId("");
+    }
+  }
 
   useEffect(() => {
     void loadSchedules();
@@ -368,7 +396,7 @@ export function Dashboard({
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-175 text-left">
+                    <table className="w-full min-w-190 text-left">
                       <thead>
                         <tr className="bg-slate-50/80 text-[10px] font-bold uppercase tracking-[.11em] text-slate-400">
                           <th className="px-6 py-3.5">Contratista</th>
@@ -376,6 +404,9 @@ export function Dashboard({
                           <th className="px-5 py-3.5">Jornada</th>
                           <th className="px-5 py-3.5">Vigencia</th>
                           <th className="px-5 py-3.5">Estado</th>
+                          {isAdmin && (
+                            <th className="px-5 py-3.5 text-right">Acciones</th>
+                          )}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -430,6 +461,25 @@ export function Dashboard({
                                 {schedule.isActive ? "Activo" : "Inactivo"}
                               </span>
                             </td>
+                            {isAdmin && (
+                              <td className="px-5 py-4 text-right">
+                                {schedule.isActive ? (
+                                  <button
+                                    className="secondary-button text-rose-700 hover:text-rose-800"
+                                    onClick={() => void deactivateSchedule(schedule)}
+                                    disabled={Boolean(deactivatingScheduleId)}
+                                    aria-label={`Desactivar horario de ${schedule.contractorId}`}
+                                  >
+                                    <Icon name="trash" size={15} />
+                                    {deactivatingScheduleId === schedule.id
+                                      ? "Desactivando…"
+                                      : "Desactivar"}
+                                  </button>
+                                ) : (
+                                  <span className="text-xs text-slate-400">—</span>
+                                )}
+                              </td>
+                            )}
                           </tr>
                         ))}
                       </tbody>
