@@ -1,6 +1,14 @@
 import type { RequestHandler } from "express";
 import type { AuthContext } from "../../middlewares/authenticate.js";
-import { ScheduleError, createScheduleFromBody, getMySchedules, getScheduleById, getSchedules, toScheduleResponse, updateScheduleFromBody } from "./schedule.service.js";
+import {
+  ScheduleError,
+  createScheduleFromBody,
+  getMySchedules,
+  getScheduleById,
+  getSchedules,
+  toScheduleResponse,
+  updateScheduleFromBody,
+} from "./schedule.service.js";
 
 function sendError(error: unknown, res: Parameters<RequestHandler>[1]): void {
   if (error instanceof ScheduleError) {
@@ -23,7 +31,7 @@ function sendError(error: unknown, res: Parameters<RequestHandler>[1]): void {
 }
 
 function routeId(value: string | string[] | undefined): string {
-  return Array.isArray(value) ? value[0] ?? "" : value ?? "";
+  return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
 }
 
 export const createSchedule: RequestHandler = async (req, res) => {
@@ -55,7 +63,10 @@ export const getSchedule: RequestHandler = async (req, res) => {
 
 export const updateSchedule: RequestHandler = async (req, res) => {
   try {
-    const schedule = await updateScheduleFromBody(routeId(req.params.id), req.body);
+    const schedule = await updateScheduleFromBody(
+      routeId(req.params.id),
+      req.body,
+    );
     res.status(200).json({ data: toScheduleResponse(schedule) });
   } catch (error) {
     sendError(error, res);
@@ -65,7 +76,9 @@ export const updateSchedule: RequestHandler = async (req, res) => {
 export const deactivateSchedule: RequestHandler = async (req, res) => {
   try {
     const current = await getScheduleById(routeId(req.params.id));
-    const schedule = await updateScheduleFromBody(current.id, { isActive: false });
+    const schedule = await updateScheduleFromBody(current.id, {
+      isActive: false,
+    });
     res.status(200).json({ data: toScheduleResponse(schedule) });
   } catch (error) {
     sendError(error, res);
@@ -75,7 +88,9 @@ export const deactivateSchedule: RequestHandler = async (req, res) => {
 export const getMySchedule: RequestHandler = async (_req, res) => {
   const auth = res.locals.auth as AuthContext | undefined;
   if (!auth?.contractorId) {
-    res.status(403).json({ message: "La cuenta no tiene un contratista asociado." });
+    res
+      .status(403)
+      .json({ message: "La cuenta no tiene un contratista asociado." });
     return;
   }
 

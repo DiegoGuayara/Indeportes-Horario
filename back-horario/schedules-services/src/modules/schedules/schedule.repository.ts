@@ -22,7 +22,11 @@ export const listSchedules = async (filters: ScheduleFilters) => {
   const [schedules, total] = await prisma.$transaction([
     prisma.contractorSchedule.findMany({
       where,
-      orderBy: [{ contractorId: "asc" }, { dayOfWeek: "asc" }, { startMinute: "asc" }],
+      orderBy: [
+        { contractorId: "asc" },
+        { dayOfWeek: "asc" },
+        { startMinute: "asc" },
+      ],
       skip: (filters.page - 1) * filters.limit,
       take: filters.limit,
     }),
@@ -35,10 +39,15 @@ export const listSchedules = async (filters: ScheduleFilters) => {
 export const findScheduleById = (id: string) =>
   prisma.contractorSchedule.findUnique({ where: { id } });
 
-export const updateSchedule = (id: string, data: Prisma.ContractorScheduleUpdateInput) =>
-  prisma.contractorSchedule.update({ where: { id }, data });
+export const updateSchedule = (
+  id: string,
+  data: Prisma.ContractorScheduleUpdateInput,
+) => prisma.contractorSchedule.update({ where: { id }, data });
 
-export const findCurrentSchedulesForContractor = (contractorId: string, today: Date) =>
+export const findCurrentSchedulesForContractor = (
+  contractorId: string,
+  today: Date,
+) =>
   prisma.contractorSchedule.findMany({
     where: {
       contractorId,

@@ -4,9 +4,7 @@ import {
 } from "../../generated/prisma/enums.js";
 import { SignJWT, jwtVerify } from "jose";
 import { jwtKey } from "../../config/jwt.js";
-import type {
-  AttendanceEventType as AttendanceEventTypeValue,
-} from "../../generated/prisma/enums.js";
+import type { AttendanceEventType as AttendanceEventTypeValue } from "../../generated/prisma/enums.js";
 import {
   createAttendanceEventRecord,
   findAttendanceEvents,
@@ -44,7 +42,10 @@ const qrLifetimeSeconds = 60;
 export const issueAttendanceQr = async (guardId: string) => {
   const now = Math.floor(Date.now() / 1000);
   const expiresAt = new Date((now + qrLifetimeSeconds) * 1000).toISOString();
-  const token = await new SignJWT({ purpose: "attendance-checkin", siteId: SITE.id })
+  const token = await new SignJWT({
+    purpose: "attendance-checkin",
+    siteId: SITE.id,
+  })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuer(qrIssuer)
     .setAudience(qrAudience)
@@ -53,7 +54,12 @@ export const issueAttendanceQr = async (guardId: string) => {
     .setExpirationTime(now + qrLifetimeSeconds)
     .sign(jwtKey);
 
-  return { token, expiresAt, siteId: SITE.id, expiresInSeconds: qrLifetimeSeconds };
+  return {
+    token,
+    expiresAt,
+    siteId: SITE.id,
+    expiresInSeconds: qrLifetimeSeconds,
+  };
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -87,21 +93,31 @@ const validateInput = (input: unknown): CreateAttendanceInput => {
     throw new AttendanceServiceError(400, "eventType debe ser ENTRY o EXIT.");
   }
 
-  if (typeof qrToken !== "string" || qrToken.length < 20 || qrToken.length > 2048) {
-    throw new AttendanceServiceError(400, "Escanea el código QR vigente del vigilante.");
+  if (
+    typeof qrToken !== "string" ||
+    qrToken.length < 20 ||
+    qrToken.length > 2048
+  ) {
+    throw new AttendanceServiceError(
+      400,
+      "Escanea el código QR vigente del vigilante.",
+    );
   }
 
   if (
-    (typeof latitude !== "number" ||
-      typeof longitude !== "number" ||
-      !Number.isFinite(latitude) ||
-      !Number.isFinite(longitude) ||
-      latitude < -90 ||
-      latitude > 90 ||
-      longitude < -180 ||
-      longitude > 180)
+    typeof latitude !== "number" ||
+    typeof longitude !== "number" ||
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
   ) {
-    throw new AttendanceServiceError(400, "La ubicación del celular no es válida.");
+    throw new AttendanceServiceError(
+      400,
+      "La ubicación del celular no es válida.",
+    );
   }
 
   return {
@@ -132,11 +148,17 @@ const verifyAttendanceQr = async (token: string) => {
       audience: qrAudience,
       maxTokenAge: `${qrLifetimeSeconds}s`,
     });
-    if (payload.purpose !== "attendance-checkin" || payload.siteId !== SITE.id) {
+    if (
+      payload.purpose !== "attendance-checkin" ||
+      payload.siteId !== SITE.id
+    ) {
       throw new Error("QR claims mismatch");
     }
   } catch {
-    throw new AttendanceServiceError(401, "El QR venció o no es válido. Escanea el código actual.");
+    throw new AttendanceServiceError(
+      401,
+      "El QR venció o no es válido. Escanea el código actual.",
+    );
   }
 };
 
@@ -177,7 +199,13 @@ export const registerAttendanceEvent = async (
     longitude: data.longitude,
     contractorId,
   });
-  return { event, location: { distanceMeters: Math.round(distanceMeters), radiusMeters: SITE.radiusMeters } };
+  return {
+    event,
+    location: {
+      distanceMeters: Math.round(distanceMeters),
+      radiusMeters: SITE.radiusMeters,
+    },
+  };
 };
 
 export const getAttendanceHistory = (contractorId: string) =>
@@ -194,12 +222,18 @@ export interface AdminAttendanceQuery {
 const optionalDate = (value: unknown, name: string): Date | undefined => {
   if (value === undefined) return undefined;
   if (typeof value !== "string" || !value.trim()) {
-    throw new AttendanceServiceError(400, `${name} debe ser una fecha ISO válida.`);
+    throw new AttendanceServiceError(
+      400,
+      `${name} debe ser una fecha ISO válida.`,
+    );
   }
 
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
-    throw new AttendanceServiceError(400, `${name} debe ser una fecha ISO válida.`);
+    throw new AttendanceServiceError(
+      400,
+      `${name} debe ser una fecha ISO válida.`,
+    );
   }
   return date;
 };
@@ -207,25 +241,40 @@ const optionalDate = (value: unknown, name: string): Date | undefined => {
 const positiveInteger = (value: unknown, fallback: number, name: string) => {
   if (value === undefined) return fallback;
   if (typeof value !== "string" || !/^\d+$/.test(value)) {
-    throw new AttendanceServiceError(400, `${name} debe ser un número entero positivo.`);
+    throw new AttendanceServiceError(
+      400,
+      `${name} debe ser un número entero positivo.`,
+    );
   }
 
   const number = Number(value);
   if (!Number.isSafeInteger(number) || number < 1) {
-    throw new AttendanceServiceError(400, `${name} debe ser un número entero positivo.`);
+    throw new AttendanceServiceError(
+      400,
+      `${name} debe ser un número entero positivo.`,
+    );
   }
   return number;
 };
 
 export const getAdminAttendanceHistory = async (input: unknown) => {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
-    throw new AttendanceServiceError(400, "Los filtros de consulta no son válidos.");
+    throw new AttendanceServiceError(
+      400,
+      "Los filtros de consulta no son válidos.",
+    );
   }
 
   const query = input as Record<string, unknown>;
   const contractorId = query.contractorId;
-  if (contractorId !== undefined && (typeof contractorId !== "string" || !contractorId.trim())) {
-    throw new AttendanceServiceError(400, "contractorId debe ser texto no vacío.");
+  if (
+    contractorId !== undefined &&
+    (typeof contractorId !== "string" || !contractorId.trim())
+  ) {
+    throw new AttendanceServiceError(
+      400,
+      "contractorId debe ser texto no vacío.",
+    );
   }
 
   const from = optionalDate(query.from, "from");
@@ -242,7 +291,9 @@ export const getAdminAttendanceHistory = async (input: unknown) => {
 
   const limit = requestedLimit;
   const result = await findAttendanceEvents({
-    ...(typeof contractorId === "string" ? { contractorId: contractorId.trim() } : {}),
+    ...(typeof contractorId === "string"
+      ? { contractorId: contractorId.trim() }
+      : {}),
     ...(from ? { from } : {}),
     ...(to ? { to } : {}),
     skip: (page - 1) * limit,

@@ -30,7 +30,10 @@ export const createContractorUser = (data: {
     },
   });
 
-export const createGuardUser = (data: { email: string; passwordHash: string }) =>
+export const createGuardUser = (data: {
+  email: string;
+  passwordHash: string;
+}) =>
   prisma.user.create({
     data: { ...data, role: "GUARD", contractorId: null },
     select: {

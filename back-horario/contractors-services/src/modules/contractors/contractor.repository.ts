@@ -4,7 +4,11 @@ import { prisma } from "../../config/prisma.js";
 export const createContractor = (data: Prisma.ContractorCreateInput) =>
   prisma.contractor.create({ data });
 
-export const listContractors = async (where: Prisma.ContractorWhereInput, page: number, limit: number) => {
+export const listContractors = async (
+  where: Prisma.ContractorWhereInput,
+  page: number,
+  limit: number,
+) => {
   const [contractors, total] = await prisma.$transaction([
     prisma.contractor.findMany({
       where,
@@ -20,5 +24,7 @@ export const listContractors = async (where: Prisma.ContractorWhereInput, page: 
 export const findContractor = (contractorId: string) =>
   prisma.contractor.findUnique({ where: { contractorId } });
 
-export const updateContractor = (contractorId: string, data: Prisma.ContractorUpdateInput) =>
-  prisma.contractor.update({ where: { contractorId }, data });
+export const updateContractor = (
+  contractorId: string,
+  data: Prisma.ContractorUpdateInput,
+) => prisma.contractor.update({ where: { contractorId }, data });

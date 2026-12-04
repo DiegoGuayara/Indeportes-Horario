@@ -10,9 +10,29 @@ import {
 
 const router = Router();
 
-router.get("/qr/current", authenticate, authorizeRole("GUARD"), getCurrentQrCode);
-router.get("/events/me", authenticate, authorizeRole("CONTRACTOR"), getMyAttendanceEvents);
-router.get("/events", authenticate, authorizeRole("ADMIN"), getAdminAttendanceEvents);
-router.post("/events", authenticate, authorizeRole("CONTRACTOR"), createAttendanceEvent);
+router.get(
+  "/qr/current",
+  authenticate,
+  authorizeRole("GUARD"),
+  getCurrentQrCode,
+);
+router.get(
+  "/events/me",
+  authenticate,
+  authorizeRole("CONTRACTOR"),
+  getMyAttendanceEvents,
+);
+router.get(
+  "/events",
+  authenticate,
+  authorizeRole("ADMIN"),
+  getAdminAttendanceEvents,
+);
+router.post(
+  "/events",
+  authenticate,
+  authorizeRole("CONTRACTOR"),
+  createAttendanceEvent,
+);
 
 export { router as attendanceRoutes };

@@ -28,7 +28,9 @@ export const authenticate: RequestHandler = async (req, res, next) => {
       ((role === "ADMIN" || role === "GUARD") && contractorId !== null) ||
       (role === "CONTRACTOR" && typeof contractorId !== "string")
     ) {
-      res.status(401).json({ message: "El token no contiene una identidad válida." });
+      res
+        .status(401)
+        .json({ message: "El token no contiene una identidad válida." });
       return;
     }
 

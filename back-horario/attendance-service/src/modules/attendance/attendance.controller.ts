@@ -41,7 +41,9 @@ export const getMyAttendanceEvents: RequestHandler = async (_req, res) => {
     res.status(200).json({ data: events, limit: 100 });
   } catch (error) {
     console.error("No se pudo consultar el historial de asistencia:", error);
-    res.status(500).json({ message: "No se pudo consultar el historial de asistencia." });
+    res
+      .status(500)
+      .json({ message: "No se pudo consultar el historial de asistencia." });
   }
 };
 
@@ -56,6 +58,8 @@ export const getAdminAttendanceEvents: RequestHandler = async (req, res) => {
     }
 
     console.error("No se pudo consultar el historial administrativo:", error);
-    res.status(500).json({ message: "No se pudo consultar el historial administrativo." });
+    res
+      .status(500)
+      .json({ message: "No se pudo consultar el historial administrativo." });
   }
 };

@@ -7,7 +7,10 @@ import {
 } from "./contractor.repository.js";
 
 export class ContractorError extends Error {
-  constructor(message: string, public readonly statusCode = 400) {
+  constructor(
+    message: string,
+    public readonly statusCode = 400,
+  ) {
     super(message);
     this.name = "ContractorError";
   }
@@ -28,10 +31,16 @@ function requiredString(value: unknown, field: string): string {
   return value.trim();
 }
 
-function optionalString(value: unknown, field: string, maxLength: number): string | null {
+function optionalString(
+  value: unknown,
+  field: string,
+  maxLength: number,
+): string | null {
   if (value === null || value === "") return null;
   if (typeof value !== "string" || value.trim().length > maxLength) {
-    throw new ContractorError(`${field} debe ser texto de máximo ${maxLength} caracteres.`);
+    throw new ContractorError(
+      `${field} debe ser texto de máximo ${maxLength} caracteres.`,
+    );
   }
   return value.trim();
 }
@@ -56,11 +65,17 @@ export async function createContractorFromBody(value: unknown) {
 }
 
 function parseBoolean(value: unknown, field: string): boolean {
-  if (typeof value !== "boolean") throw new ContractorError(`${field} debe ser true o false.`);
+  if (typeof value !== "boolean")
+    throw new ContractorError(`${field} debe ser true o false.`);
   return value;
 }
 
-function parsePage(value: unknown, fallback: number, field: string, max: number): number {
+function parsePage(
+  value: unknown,
+  fallback: number,
+  field: string,
+  max: number,
+): number {
   if (value === undefined) return fallback;
   const number = Number(value);
   if (!Number.isInteger(number) || number < 1 || number > max) {
@@ -73,7 +88,8 @@ export async function getContractors(query: Record<string, unknown>) {
   const page = parsePage(query.page, 1, "page", 1_000_000);
   const limit = parsePage(query.limit, 50, "limit", 100);
   const where: Prisma.ContractorWhereInput = {};
-  if (query.isActive !== undefined) where.isActive = parseBoolean(query.isActive, "isActive");
+  if (query.isActive !== undefined)
+    where.isActive = parseBoolean(query.isActive, "isActive");
   if (query.search !== undefined) {
     const search = requiredString(query.search, "search");
     where.OR = [
@@ -88,21 +104,34 @@ export async function getContractors(query: Record<string, unknown>) {
 }
 
 export async function getContractorById(contractorId: string) {
-  const contractor = await findContractor(requiredString(contractorId, "contractorId"));
-  if (!contractor) throw new ContractorError("No se encontró el contratista.", 404);
+  const contractor = await findContractor(
+    requiredString(contractorId, "contractorId"),
+  );
+  if (!contractor)
+    throw new ContractorError("No se encontró el contratista.", 404);
   return contractor;
 }
 
-export async function updateContractorFromBody(contractorId: string, value: unknown) {
+export async function updateContractorFromBody(
+  contractorId: string,
+  value: unknown,
+) {
   const body = asBody(value);
   const data: Prisma.ContractorUpdateInput = {};
-  if (body.firstName !== undefined) data.firstName = requiredString(body.firstName, "firstName");
-  if (body.lastName !== undefined) data.lastName = requiredString(body.lastName, "lastName");
-  if (body.documentNumber !== undefined) data.documentNumber = requiredString(body.documentNumber, "documentNumber");
-  if (body.email !== undefined) data.email = validateEmail(optionalString(body.email, "email", 191));
-  if (body.phone !== undefined) data.phone = optionalString(body.phone, "phone", 30);
-  if (body.isActive !== undefined) data.isActive = parseBoolean(body.isActive, "isActive");
-  if (Object.keys(data).length === 0) throw new ContractorError("Envía al menos un campo para actualizar.");
+  if (body.firstName !== undefined)
+    data.firstName = requiredString(body.firstName, "firstName");
+  if (body.lastName !== undefined)
+    data.lastName = requiredString(body.lastName, "lastName");
+  if (body.documentNumber !== undefined)
+    data.documentNumber = requiredString(body.documentNumber, "documentNumber");
+  if (body.email !== undefined)
+    data.email = validateEmail(optionalString(body.email, "email", 191));
+  if (body.phone !== undefined)
+    data.phone = optionalString(body.phone, "phone", 30);
+  if (body.isActive !== undefined)
+    data.isActive = parseBoolean(body.isActive, "isActive");
+  if (Object.keys(data).length === 0)
+    throw new ContractorError("Envía al menos un campo para actualizar.");
   await getContractorById(contractorId);
   return updateContractor(contractorId, data);
 }

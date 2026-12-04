@@ -36,10 +36,16 @@ export const authenticate: RequestHandler = async (req, res, next) => {
       ((role === "ADMIN" || role === "GUARD") && contractorId !== null) ||
       (role === "CONTRACTOR" && typeof contractorId !== "string")
     ) {
-      res.status(401).json({ message: "El token no contiene una identidad válida." });
+      res
+        .status(401)
+        .json({ message: "El token no contiene una identidad válida." });
       return;
     }
-    res.locals.auth = { userId: payload.sub, role, contractorId } satisfies AuthContext;
+    res.locals.auth = {
+      userId: payload.sub,
+      role,
+      contractorId,
+    } satisfies AuthContext;
     next();
   } catch {
     res.status(401).json({ message: "El token es inválido o expiró." });

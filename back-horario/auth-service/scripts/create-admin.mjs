@@ -7,7 +7,9 @@ import { UserRole } from "../dist/src/generated/prisma/enums.js";
 
 const ask = async (question) => {
   const readline = createInterface({ input: stdin, output: stdout });
-  const answer = await new Promise((resolve) => readline.question(question, resolve));
+  const answer = await new Promise((resolve) =>
+    readline.question(question, resolve),
+  );
   readline.close();
   return answer.trim();
 };
@@ -107,6 +109,10 @@ const main = async () => {
 };
 
 main().catch((error) => {
-  console.error(error instanceof Error ? error.message : "No se pudo crear el administrador.");
+  console.error(
+    error instanceof Error
+      ? error.message
+      : "No se pudo crear el administrador.",
+  );
   process.exitCode = 1;
 });

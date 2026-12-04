@@ -19,12 +19,20 @@ export const login = async (email: string, password: string) => {
   const hashToCompare = user?.passwordHash ?? dummyPasswordHash;
   const passwordMatches = await bcrypt.compare(password, hashToCompare);
 
-  if (!user || !user.isActive || !passwordMatches || bcrypt.truncates(password)) {
+  if (
+    !user ||
+    !user.isActive ||
+    !passwordMatches ||
+    bcrypt.truncates(password)
+  ) {
     throw new AuthServiceError(401, "Correo o contraseña incorrectos.");
   }
 
   if (!user.isApproved) {
-    throw new AuthServiceError(403, "Tu solicitud de acceso está pendiente de aprobación por el administrador.");
+    throw new AuthServiceError(
+      403,
+      "Tu solicitud de acceso está pendiente de aprobación por el administrador.",
+    );
   }
 
   const accessToken = await createAccessToken({
