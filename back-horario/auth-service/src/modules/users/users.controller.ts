@@ -2,12 +2,81 @@ import type { RequestHandler } from "express";
 import {
   UsersServiceError,
   approveContractorRegistration,
+  changeOwnName,
+  changeOwnPassword,
+  confirmOwnEmailChange,
   createContractorAccount,
   createGuardAccount,
   getPendingContractorRegistrations,
   rejectContractorRegistration,
+  requestOwnEmailChange,
   submitContractorRegistration,
 } from "./users.service.js";
+
+export const changeOwnNameController: RequestHandler = async (req, res) => {
+  try {
+    const auth = res.locals.auth as { userId: string };
+    const user = await changeOwnName(auth.userId, req.body);
+    res.status(200).json({ data: user });
+  } catch (error) {
+    if (error instanceof UsersServiceError) {
+      res.status(error.statusCode).json({ message: error.message });
+      return;
+    }
+    console.error("No se pudo actualizar el nombre de la cuenta:", error);
+    res.status(500).json({ message: "No se pudo actualizar el nombre." });
+  }
+};
+
+export const changeOwnPasswordController: RequestHandler = async (req, res) => {
+  try {
+    const auth = res.locals.auth as { userId: string };
+    await changeOwnPassword(auth.userId, req.body);
+    res.status(200).json({ message: "La contraseña fue actualizada." });
+  } catch (error) {
+    if (error instanceof UsersServiceError) {
+      res.status(error.statusCode).json({ message: error.message });
+      return;
+    }
+    console.error("No se pudo cambiar la contraseña:", error);
+    res.status(500).json({ message: "No se pudo actualizar la contraseña." });
+  }
+};
+
+export const requestOwnEmailChangeController: RequestHandler = async (req, res) => {
+  try {
+    const auth = res.locals.auth as { userId: string };
+    await requestOwnEmailChange(auth.userId, req.body);
+    res.status(200).json({
+      message: "Enviamos un código de confirmación al nuevo correo.",
+    });
+  } catch (error) {
+    if (error instanceof UsersServiceError) {
+      res.status(error.statusCode).json({ message: error.message });
+      return;
+    }
+    console.error("No se pudo solicitar el cambio de correo:", error);
+    res.status(500).json({ message: "No se pudo solicitar el cambio de correo." });
+  }
+};
+
+export const confirmOwnEmailChangeController: RequestHandler = async (req, res) => {
+  try {
+    const auth = res.locals.auth as { userId: string };
+    const result = await confirmOwnEmailChange(auth.userId, req.body);
+    res.status(200).json({
+      data: result,
+      message: "El correo de tu cuenta fue actualizado.",
+    });
+  } catch (error) {
+    if (error instanceof UsersServiceError) {
+      res.status(error.statusCode).json({ message: error.message });
+      return;
+    }
+    console.error("No se pudo confirmar el cambio de correo:", error);
+    res.status(500).json({ message: "No se pudo confirmar el cambio de correo." });
+  }
+};
 
 export const submitContractorRegistrationController: RequestHandler = async (req, res) => {
   try {

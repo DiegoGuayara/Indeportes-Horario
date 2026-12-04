@@ -10,6 +10,99 @@ export const findUserByContractorId = (contractorId: string) =>
     where: { contractorId },
   });
 
+export const findUserByPendingEmail = (pendingEmail: string) =>
+  prisma.user.findUnique({ where: { pendingEmail } });
+
+export const findUserById = (id: string) =>
+  prisma.user.findUnique({ where: { id } });
+
+export const updateUserName = (id: string, name: string) =>
+  prisma.user.update({
+    where: { id },
+    data: { name },
+    select: { id: true, name: true, email: true },
+  });
+
+export const updateUserPassword = (id: string, passwordHash: string) =>
+  prisma.user.update({ where: { id }, data: { passwordHash } });
+
+export const savePendingEmailChange = (input: {
+  id: string;
+  email: string;
+  codeHash: string;
+  expiresAt: Date;
+}) =>
+  prisma.user.update({
+    where: { id: input.id },
+    data: {
+      pendingEmail: input.email,
+      emailChangeCodeHash: input.codeHash,
+      emailChangeExpiresAt: input.expiresAt,
+      emailChangeAttempts: 0,
+      emailChangeLastSentAt: new Date(),
+    },
+  });
+
+export const clearPendingEmailChange = (id: string) =>
+  prisma.user.update({
+    where: { id },
+    data: {
+      pendingEmail: null,
+      emailChangeCodeHash: null,
+      emailChangeExpiresAt: null,
+      emailChangeAttempts: 0,
+    },
+  });
+
+export const findEmailChangeByCodeHash = (codeHash: string) =>
+  prisma.user.findFirst({
+    where: { emailChangeCodeHash: codeHash },
+    select: {
+      id: true,
+      pendingEmail: true,
+      emailChangeExpiresAt: true,
+    },
+  });
+
+export const findPendingEmailChangeForUser = (id: string) =>
+  prisma.user.findUnique({
+    where: { id },
+    select: {
+      pendingEmail: true,
+      emailChangeCodeHash: true,
+      emailChangeExpiresAt: true,
+      emailChangeAttempts: true,
+    },
+  });
+
+export const incrementEmailChangeAttempts = (id: string) =>
+  prisma.user.updateMany({
+    where: { id, emailChangeAttempts: { lt: 5 } },
+    data: { emailChangeAttempts: { increment: 1 } },
+  });
+
+export const confirmPendingEmailChange = (input: {
+  id: string;
+  email: string;
+  codeHash: string;
+}) =>
+  prisma.user.updateMany({
+    where: {
+      id: input.id,
+      pendingEmail: input.email,
+      emailChangeCodeHash: input.codeHash,
+      emailChangeExpiresAt: { gt: new Date() },
+      emailChangeAttempts: { lt: 5 },
+    },
+    data: {
+      email: input.email,
+      pendingEmail: null,
+      emailChangeCodeHash: null,
+      emailChangeExpiresAt: null,
+      emailChangeAttempts: 0,
+    },
+  });
+
 export const createContractorUser = (data: {
   email: string;
   name: string;

@@ -6,7 +6,8 @@ import { apiRequest, type ApiError } from "../../lib/api";
 import { AttendanceCheckIn } from "../attendance/AttendanceCheckIn";
 import { AttendanceReport } from "../attendance/AttendanceReport";
 import { ContractorRequests } from "../users/ContractorRequests";
-import type { Session } from "../../types/auth";
+import { ProfileSettings } from "../users/ProfileSettings";
+import type { Session, User } from "../../types/auth";
 import type { Schedule, ScheduleResponse } from "../../types/schedule";
 import { dayNames } from "./scheduleConstants";
 import { ScheduleForm } from "./ScheduleForm";
@@ -14,13 +15,15 @@ import { ScheduleForm } from "./ScheduleForm";
 export function Dashboard({
   session,
   onLogout,
+  onUserUpdated,
 }: {
   session: Session;
   onLogout: () => void;
+  onUserUpdated: (user: User) => void;
 }) {
   const isAdmin = session.user.role === "ADMIN";
   const [activeView, setActiveView] = useState<
-    "overview" | "schedules" | "attendance" | "requests"
+    "overview" | "schedules" | "attendance" | "requests" | "profile"
   >("overview");
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [total, setTotal] = useState(0);
@@ -77,21 +80,29 @@ export function Dashboard({
     [schedules],
   );
   const title = isAdmin
-    ? activeView === "schedules"
+    ? activeView === "profile"
+      ? "Mi perfil"
+      : activeView === "schedules"
       ? "Horarios"
       : activeView === "attendance"
         ? "Asistencia"
         : activeView === "requests"
           ? "Solicitudes"
           : "Panel de control"
-    : "Mi jornada";
+    : activeView === "profile"
+      ? "Mi perfil"
+      : "Mi jornada";
   const description = isAdmin
-    ? activeView === "attendance"
+    ? activeView === "profile"
+      ? "Actualiza tu nombre, correo electrónico y contraseña."
+      : activeView === "attendance"
       ? "Consulta y descarga las marcaciones de entrada y salida."
       : activeView === "requests"
         ? "Revisa y aprueba solicitudes de acceso de contratistas."
         : "Organiza y consulta la programación semanal de los contratistas."
-    : "Consulta tus horarios asignados y planifica tu semana.";
+    : activeView === "profile"
+      ? "Actualiza tu nombre, correo electrónico y contraseña."
+      : "Consulta tus horarios asignados y planifica tu semana.";
 
   return (
     <div className="min-h-screen bg-[#f5f7f6] text-slate-900">
@@ -131,6 +142,13 @@ export function Dashboard({
               Asistencia
             </button>
           )}
+          <button
+            onClick={() => setActiveView("profile")}
+            className={`nav-item ${activeView === "profile" ? "nav-active" : ""}`}
+          >
+            <Icon name="users" size={18} />
+            Mi perfil
+          </button>
           {isAdmin && (
             <button
               onClick={() => setActiveView("requests")}
@@ -173,17 +191,26 @@ export function Dashboard({
           <div className="flex items-center gap-3">
             <div className="hidden text-right sm:block">
               <p className="text-xs font-semibold text-slate-800">
-                {session.user.email}
+                {session.user.name || session.user.email}
               </p>
               <p className="mt-0.5 text-[10px] font-medium text-slate-400">
-                {isAdmin
-                  ? "Administrador"
-                  : `Contratista${session.user.contractorId ? ` · ${session.user.contractorId}` : ""}`}
+                {session.user.name
+                  ? session.user.email
+                  : isAdmin
+                    ? "Administrador"
+                    : `Contratista${session.user.contractorId ? ` · ${session.user.contractorId}` : ""}`}
               </p>
             </div>
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#e7f2eb] text-xs font-bold text-emerald-900">
-              {session.user.email.slice(0, 1).toUpperCase()}
+              {(session.user.name || session.user.email).slice(0, 1).toUpperCase()}
             </div>
+            <button
+              onClick={() => setActiveView("profile")}
+              className="ml-1 rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-800 lg:hidden"
+              aria-label="Abrir mi perfil"
+            >
+              <Icon name="users" size={18} />
+            </button>
             <button
               onClick={onLogout}
               className="ml-1 rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-800 lg:hidden"
@@ -220,7 +247,13 @@ export function Dashboard({
               )}
           </div>
 
-          {isAdmin && activeView === "attendance" ? (
+          {activeView === "profile" ? (
+            <ProfileSettings
+              session={session}
+              onUserUpdated={onUserUpdated}
+              onUnauthorized={onLogout}
+            />
+          ) : isAdmin && activeView === "attendance" ? (
             <AttendanceReport
               token={session.accessToken}
               onUnauthorized={onLogout}

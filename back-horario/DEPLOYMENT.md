@@ -47,6 +47,8 @@ Define un `PORT` en cada servicio para mantener los puertos internos actuales:
 
 Usa el mismo `JWT_SECRET` de al menos 32 bytes en `auth`, `attendance` y `schedules`. Créalo como variable compartida o referencia el mismo secreto en Railway; no lo pongas en el repositorio.
 
+Para habilitar el cambio de correo desde el perfil, configura en `auth` las variables `RESEND_API_KEY` y `EMAIL_FROM`. `RESEND_API_KEY` es la llave secreta de Resend y `EMAIL_FROM` debe ser un remitente verificado en esa cuenta (por ejemplo, `Indeportes <cuentas@tu-dominio.gov.co>`). Sin esas variables, el perfil permitirá cambiar nombre y contraseña, pero el cambio de correo mostrará que el envío no está configurado.
+
 En `gateway`, configura las URLs privadas:
 
 ```text

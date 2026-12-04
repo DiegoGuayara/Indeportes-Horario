@@ -3,7 +3,8 @@ import QRCode from "qrcode";
 import { Brand } from "../../components/Brand";
 import { Icon } from "../../components/Icon";
 import { apiRequest } from "../../lib/api";
-import type { Session } from "../../types/auth";
+import { ProfileSettings } from "../users/ProfileSettings";
+import type { Session, User } from "../../types/auth";
 
 type AttendanceQr = {
   token: string;
@@ -14,10 +15,13 @@ type AttendanceQr = {
 export function GuardHome({
   session,
   onLogout,
+  onUserUpdated,
 }: {
   session: Session;
   onLogout: () => void;
+  onUserUpdated: (user: User) => void;
 }) {
+  const [showProfile, setShowProfile] = useState(false);
   const [qrImage, setQrImage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -55,21 +59,42 @@ export function GuardHome({
     <main className="flex min-h-screen flex-col bg-[#f5f7f6] text-slate-900">
       <header className="flex h-18 items-center justify-between border-b border-slate-200/80 bg-white px-5 sm:px-8">
         <Brand />
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4">
           <div className="hidden text-right sm:block">
             <p className="text-xs font-semibold text-slate-800">
-              {session.user.email}
+              {session.user.name || session.user.email}
             </p>
             <p className="mt-0.5 text-[10px] font-medium text-slate-400">
-              Vigilante
+              {session.user.name ? `Vigilante · ${session.user.email}` : "Vigilante"}
             </p>
           </div>
+          <button
+            onClick={() => setShowProfile((current) => !current)}
+            className="secondary-button text-xs"
+          >
+            {showProfile ? "Ver QR" : "Mi perfil"}
+          </button>
           <button onClick={onLogout} className="secondary-button text-xs">
             <Icon name="logout" size={16} />
             Cerrar sesión
           </button>
         </div>
       </header>
+      {showProfile ? (
+        <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-10 sm:px-8">
+          <p className="text-xs font-bold uppercase tracking-[.16em] text-emerald-700">
+            Cuenta de vigilancia
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-[-.04em]">
+            Mi perfil
+          </h1>
+          <ProfileSettings
+            session={session}
+            onUserUpdated={onUserUpdated}
+            onUnauthorized={onLogout}
+          />
+        </main>
+      ) : (
       <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-5 py-10 text-center sm:px-8">
         <div className="w-full rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_34px_rgba(15,23,42,.045)] sm:p-9">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
@@ -134,6 +159,7 @@ export function GuardHome({
           </div>
         </div>
       </section>
+      )}
     </main>
   );
 }
