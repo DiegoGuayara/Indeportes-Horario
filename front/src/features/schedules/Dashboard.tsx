@@ -31,19 +31,36 @@ export function Dashboard({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
-  const [deactivatingScheduleId, setDeactivatingScheduleId] = useState("");
+  const [changingScheduleId, setChangingScheduleId] = useState("");
 
   const loadSchedules = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
       if (isAdmin) {
-        const result = await apiRequest<ScheduleResponse>(
-          "/api/schedules?limit=100",
+        const firstPage = await apiRequest<ScheduleResponse>(
+          "/api/schedules?page=1&limit=100",
           session.accessToken,
         );
-        setSchedules(result.schedules);
-        setTotal(result.total);
+        const allSchedules = [...firstPage.schedules];
+        const totalPages = Math.ceil(firstPage.total / firstPage.limit);
+        for (let firstPageNumber = 2; firstPageNumber <= totalPages; firstPageNumber += 5) {
+          const lastPageNumber = Math.min(firstPageNumber + 4, totalPages);
+          const pages = await Promise.all(
+            Array.from(
+              { length: lastPageNumber - firstPageNumber + 1 },
+              (_, index) => firstPageNumber + index,
+            ).map((page) =>
+              apiRequest<ScheduleResponse>(
+                `/api/schedules?page=${page}&limit=100`,
+                session.accessToken,
+              ),
+            ),
+          );
+          allSchedules.push(...pages.flatMap((result) => result.schedules));
+        }
+        setSchedules(allSchedules);
+        setTotal(firstPage.total);
       } else {
         const result = await apiRequest<{ data: Schedule[] }>(
           "/api/schedules/me",
@@ -64,30 +81,37 @@ export function Dashboard({
     }
   }, [isAdmin, onLogout, session.accessToken]);
 
-  async function deactivateSchedule(schedule: Schedule) {
+  async function setScheduleActive(schedule: Schedule, activate: boolean) {
+    const action = activate ? "reactivar" : "desactivar";
     const confirmed = window.confirm(
-      `¿Desactivar el horario de ${schedule.contractorId} para ${dayNames[schedule.dayOfWeek] ?? schedule.dayOfWeek}? Dejará de estar vigente, pero el registro se conservará.`,
+      activate
+        ? `¿Reactivar el horario de ${schedule.contractorId} para ${dayNames[schedule.dayOfWeek] ?? schedule.dayOfWeek}? Volverá a mostrarse al contratista según su vigencia.`
+        : `¿Desactivar el horario de ${schedule.contractorId} para ${dayNames[schedule.dayOfWeek] ?? schedule.dayOfWeek}? Dejará de estar vigente, pero el registro se conservará.`,
     );
     if (!confirmed) return;
 
     setError("");
-    setDeactivatingScheduleId(schedule.id);
+    setChangingScheduleId(schedule.id);
     try {
-      await apiRequest(
-        `/api/schedules/${encodeURIComponent(schedule.id)}`,
-        session.accessToken,
-        { method: "DELETE" },
-      );
+      const url = `/api/schedules/${encodeURIComponent(schedule.id)}`;
+      if (activate) {
+        await apiRequest(url, session.accessToken, {
+          method: "PATCH",
+          body: JSON.stringify({ isActive: true }),
+        });
+      } else {
+        await apiRequest(url, session.accessToken, { method: "DELETE" });
+      }
       await loadSchedules();
     } catch (cause) {
       if ((cause as ApiError).status === 401) onLogout();
       setError(
         cause instanceof Error
           ? cause.message
-          : "No se pudo desactivar el horario.",
+          : `No se pudo ${action} el horario.`,
       );
     } finally {
-      setDeactivatingScheduleId("");
+      setChangingScheduleId("");
     }
   }
 
@@ -108,6 +132,8 @@ export function Dashboard({
       ).size,
     [schedules],
   );
+  const activeSchedules = schedules.filter((schedule) => schedule.isActive);
+  const inactiveSchedules = schedules.filter((schedule) => !schedule.isActive);
   const title = {
     overview: isAdmin ? "Panel de control" : "Mi jornada",
     schedules: isAdmin ? "Horarios" : "Mi horario",
@@ -128,6 +154,80 @@ export function Dashboard({
     users: "Consulta los perfiles, roles y estado de las cuentas registradas.",
     profile: "Actualiza tu nombre, correo electrónico y contraseña.",
   }[activeView];
+
+  const renderScheduleRow = (schedule: Schedule) => {
+    const activating = !schedule.isActive;
+    const isChanging = changingScheduleId === schedule.id;
+    return (
+      <tr
+        key={schedule.id}
+        className="transition hover:bg-slate-50/70"
+      >
+        <td className="px-6 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-[11px] font-bold text-slate-600">
+              {schedule.contractorId.slice(-2)}
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-slate-800">
+                {schedule.contractorId}
+              </p>
+              <p className="mt-0.5 text-[10px] text-slate-400">
+                ID de contratista
+              </p>
+            </div>
+          </div>
+        </td>
+        <td className="px-5 py-4 text-sm font-medium text-slate-700">
+          {dayNames[schedule.dayOfWeek] ?? schedule.dayOfWeek}
+        </td>
+        <td className="px-5 py-4">
+          <span className="inline-flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700">
+            <Icon name="clock" size={14} className="text-slate-400" />
+            {schedule.startTime} — {schedule.endTime}
+          </span>
+        </td>
+        <td className="px-5 py-4 text-xs text-slate-600">
+          <span>{schedule.validFrom}</span>
+          <span className="mx-1.5 text-slate-300">→</span>
+          <span>{schedule.validUntil ?? "Sin fecha de fin"}</span>
+        </td>
+        <td className="px-5 py-4">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold ${schedule.isActive ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-500"}`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${schedule.isActive ? "bg-emerald-500" : "bg-slate-400"}`}
+            />
+            {schedule.isActive ? "Activo" : "Inactivo"}
+          </span>
+        </td>
+        {isAdmin && (
+          <td className="px-5 py-4 text-right">
+            <button
+              className={
+                activating
+                  ? "secondary-button text-emerald-700 hover:text-emerald-800"
+                  : "secondary-button text-rose-700 hover:text-rose-800"
+              }
+              onClick={() => void setScheduleActive(schedule, activating)}
+              disabled={Boolean(changingScheduleId)}
+              aria-label={`${activating ? "Reactivar" : "Desactivar"} horario de ${schedule.contractorId}`}
+            >
+              <Icon name={activating ? "check" : "trash"} size={15} />
+              {isChanging
+                ? activating
+                  ? "Reactivando…"
+                  : "Desactivando…"
+                : activating
+                  ? "Reactivar"
+                  : "Desactivar"}
+            </button>
+          </td>
+        )}
+      </tr>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-[#f5f7f6] text-slate-900">
@@ -410,78 +510,46 @@ export function Dashboard({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {schedules.map((schedule) => (
-                          <tr
-                            key={schedule.id}
-                            className="transition hover:bg-slate-50/70"
-                          >
-                            <td className="px-6 py-4">
-                              <div className="flex items-center gap-3">
-                                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-[11px] font-bold text-slate-600">
-                                  {schedule.contractorId.slice(-2)}
-                                </div>
-                                <div>
-                                  <p className="text-sm font-semibold text-slate-800">
-                                    {schedule.contractorId}
-                                  </p>
-                                  <p className="mt-0.5 text-[10px] text-slate-400">
-                                    ID de contratista
-                                  </p>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-5 py-4 text-sm font-medium text-slate-700">
-                              {dayNames[schedule.dayOfWeek] ??
-                                schedule.dayOfWeek}
-                            </td>
-                            <td className="px-5 py-4">
-                              <span className="inline-flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700">
-                                <Icon
-                                  name="clock"
-                                  size={14}
-                                  className="text-slate-400"
-                                />
-                                {schedule.startTime} — {schedule.endTime}
-                              </span>
-                            </td>
-                            <td className="px-5 py-4 text-xs text-slate-600">
-                              <span>{schedule.validFrom}</span>
-                              <span className="mx-1.5 text-slate-300">→</span>
-                              <span>
-                                {schedule.validUntil ?? "Sin fecha de fin"}
-                              </span>
-                            </td>
-                            <td className="px-5 py-4">
-                              <span
-                                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold ${schedule.isActive ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-500"}`}
+                        {isAdmin ? (
+                          <>
+                            <tr className="bg-emerald-50/60">
+                              <td
+                                colSpan={6}
+                                className="px-6 py-3 text-xs font-bold text-emerald-900"
                               >
-                                <span
-                                  className={`h-1.5 w-1.5 rounded-full ${schedule.isActive ? "bg-emerald-500" : "bg-slate-400"}`}
-                                />
-                                {schedule.isActive ? "Activo" : "Inactivo"}
-                              </span>
-                            </td>
-                            {isAdmin && (
-                              <td className="px-5 py-4 text-right">
-                                {schedule.isActive ? (
-                                  <button
-                                    className="secondary-button text-rose-700 hover:text-rose-800"
-                                    onClick={() => void deactivateSchedule(schedule)}
-                                    disabled={Boolean(deactivatingScheduleId)}
-                                    aria-label={`Desactivar horario de ${schedule.contractorId}`}
-                                  >
-                                    <Icon name="trash" size={15} />
-                                    {deactivatingScheduleId === schedule.id
-                                      ? "Desactivando…"
-                                      : "Desactivar"}
-                                  </button>
-                                ) : (
-                                  <span className="text-xs text-slate-400">—</span>
-                                )}
+                                Horarios activos · {activeSchedules.length}
                               </td>
+                            </tr>
+                            {activeSchedules.length > 0 ? (
+                              activeSchedules.map(renderScheduleRow)
+                            ) : (
+                              <tr>
+                                <td colSpan={6} className="px-6 py-5 text-xs text-slate-400">
+                                  No hay horarios activos.
+                                </td>
+                              </tr>
                             )}
-                          </tr>
-                        ))}
+                            <tr className="bg-slate-50">
+                              <td
+                                colSpan={6}
+                                className="px-6 py-3 text-xs font-bold text-slate-700"
+                              >
+                                Horarios inactivos · {inactiveSchedules.length}
+                              </td>
+                            </tr>
+                            {inactiveSchedules.length > 0 ? (
+                              inactiveSchedules.map(renderScheduleRow)
+                            ) : (
+                              <tr>
+                                <td colSpan={6} className="px-6 py-5 text-xs text-slate-400">
+                                  No hay horarios inactivos.
+                                </td>
+                              </tr>
+                            )}
+                          </>
+                        ) : (
+                          schedules.map(renderScheduleRow)
+                        )}
                       </tbody>
                     </table>
                   </div>
