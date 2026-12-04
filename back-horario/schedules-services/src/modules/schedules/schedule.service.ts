@@ -1,6 +1,7 @@
 import type { DayOfWeek, Prisma } from "../../generated/prisma/client.js";
 import {
   createSchedule,
+  createSchedules,
   findCurrentSchedulesForContractor,
   findScheduleById,
   listSchedules,
@@ -114,6 +115,11 @@ export function toScheduleResponse(schedule: {
 }
 
 export async function createScheduleFromBody(value: unknown) {
+  const data = parseScheduleInput(value);
+  return createSchedule(data);
+}
+
+function parseScheduleInput(value: unknown): Prisma.ContractorScheduleCreateInput {
   const body = asObject(value);
   const contractorId = requiredString(body.contractorId, "contractorId");
   const dayOfWeek = parseDay(body.dayOfWeek);
@@ -128,14 +134,39 @@ export async function createScheduleFromBody(value: unknown) {
     throw new ScheduleError("validUntil no puede ser anterior a validFrom.");
   }
 
-  return createSchedule({
+  return {
     contractorId,
     dayOfWeek,
     startMinute,
     endMinute,
     validFrom,
     validUntil,
-  });
+  };
+}
+
+export async function createSchedulesFromBody(value: unknown) {
+  const body = asObject(value);
+  if (!Array.isArray(body.schedules) || body.schedules.length === 0) {
+    throw new ScheduleError("Agrega al menos una jornada.");
+  }
+  if (body.schedules.length > 28) {
+    throw new ScheduleError("Puedes guardar hasta 28 jornadas por operación.");
+  }
+  const common = {
+    contractorId: requiredString(body.contractorId, "contractorId"),
+    validFrom: body.validFrom,
+    validUntil: body.validUntil,
+  };
+  const rows = body.schedules.map((schedule) =>
+    parseScheduleInput({ ...common, ...asObject(schedule) }),
+  );
+  const uniqueShifts = new Set(
+    rows.map((row) => `${row.dayOfWeek}:${row.startMinute}:${row.endMinute}`),
+  );
+  if (uniqueShifts.size !== rows.length) {
+    throw new ScheduleError("Hay días y franjas horarias repetidos.");
+  }
+  return createSchedules(rows);
 }
 
 function optionalBoolean(value: unknown, field: string): boolean {

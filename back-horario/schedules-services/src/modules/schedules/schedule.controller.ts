@@ -3,6 +3,7 @@ import type { AuthContext } from "../../middlewares/authenticate.js";
 import {
   ScheduleError,
   createScheduleFromBody,
+  createSchedulesFromBody,
   getMySchedules,
   getScheduleById,
   getSchedules,
@@ -38,6 +39,15 @@ export const createSchedule: RequestHandler = async (req, res) => {
   try {
     const schedule = await createScheduleFromBody(req.body);
     res.status(201).json({ data: toScheduleResponse(schedule) });
+  } catch (error) {
+    sendError(error, res);
+  }
+};
+
+export const createSchedulesBulk: RequestHandler = async (req, res) => {
+  try {
+    const schedules = await createSchedulesFromBody(req.body);
+    res.status(201).json({ data: schedules.map(toScheduleResponse) });
   } catch (error) {
     sendError(error, res);
   }

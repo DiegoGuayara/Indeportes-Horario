@@ -12,6 +12,11 @@ export interface ScheduleFilters {
 export const createSchedule = (data: Prisma.ContractorScheduleCreateInput) =>
   prisma.contractorSchedule.create({ data });
 
+export const createSchedules = (rows: Prisma.ContractorScheduleCreateInput[]) =>
+  prisma.$transaction(
+    rows.map((data) => prisma.contractorSchedule.create({ data })),
+  );
+
 export const listSchedules = async (filters: ScheduleFilters) => {
   const where: Prisma.ContractorScheduleWhereInput = {
     ...(filters.contractorId ? { contractorId: filters.contractorId } : {}),
