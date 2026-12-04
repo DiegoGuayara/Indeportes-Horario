@@ -9,8 +9,7 @@ import {
 
 export const getCurrentQrCode: RequestHandler = async (_req, res) => {
   try {
-    const auth = res.locals.auth as { userId: string };
-    const qr = await issueAttendanceQr(auth.userId);
+    const qr = await issueAttendanceQr();
     res.status(200).json({ data: qr });
   } catch (error) {
     console.error("No se pudo generar el QR de asistencia:", error);

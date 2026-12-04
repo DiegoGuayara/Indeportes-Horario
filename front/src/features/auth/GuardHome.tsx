@@ -7,9 +7,8 @@ import type { Session } from "../../types/auth";
 
 type AttendanceQr = {
   token: string;
-  expiresAt: string;
   siteId: string;
-  expiresInSeconds: number;
+  fixed: boolean;
 };
 
 export function GuardHome({
@@ -20,7 +19,6 @@ export function GuardHome({
   onLogout: () => void;
 }) {
   const [qrImage, setQrImage] = useState("");
-  const [expiresAt, setExpiresAt] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -38,7 +36,6 @@ export function GuardHome({
         color: { dark: "#102b25", light: "#ffffff" },
       });
       setQrImage(image);
-      setExpiresAt(response.data.expiresAt);
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -52,8 +49,6 @@ export function GuardHome({
 
   useEffect(() => {
     void refreshQr();
-    const interval = window.setInterval(() => void refreshQr(), 45_000);
-    return () => window.clearInterval(interval);
   }, [refreshQr]);
 
   return (
@@ -95,7 +90,7 @@ export function GuardHome({
             {qrImage ? (
               <img
                 src={qrImage}
-                alt="Código QR temporal para registrar asistencia"
+                alt="Código QR fijo de la sede para registrar asistencia"
                 className="h-66 w-66 rounded-xl bg-white p-2"
               />
             ) : (
@@ -106,17 +101,10 @@ export function GuardHome({
               </p>
             )}
           </div>
-          {expiresAt && (
-            <p className="mt-4 text-xs text-slate-500">
-              El QR cambia automáticamente cada 45 segundos. Vigente hasta las{" "}
-              {new Date(expiresAt).toLocaleTimeString("es-CO", {
-                hour: "2-digit",
-                minute: "2-digit",
-                second: "2-digit",
-              })}
-              .
-            </p>
-          )}
+          <p className="mt-4 text-xs text-slate-500">
+            Este es el código fijo de la sede. El contratista debe escanearlo
+            estando en el lugar y permitir la ubicación de su celular.
+          </p>
           {error && (
             <div
               role="alert"
@@ -131,7 +119,7 @@ export function GuardHome({
             disabled={loading}
           >
             <Icon name="calendar" size={17} />
-            Actualizar código
+            Volver a cargar el código
           </button>
           <div className="mx-auto mt-6 flex max-w-md items-start gap-3 rounded-xl bg-emerald-50/70 p-4 text-left">
             <Icon
@@ -140,8 +128,8 @@ export function GuardHome({
               className="mt-0.5 shrink-0 text-emerald-700"
             />
             <p className="text-xs leading-5 text-slate-600">
-              El contratista debe estar en la sede y permitir el acceso a la
-              ubicación de su celular. El código vence rápidamente.
+              El código permanece igual. Cada marcación valida desde el
+              servidor la ubicación reportada y el orden de entrada y salida.
             </p>
           </div>
         </div>

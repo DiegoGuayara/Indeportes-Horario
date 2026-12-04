@@ -4,6 +4,7 @@ import { Icon } from "../../components/Icon";
 import { apiRequest } from "../../lib/api";
 
 export function ContractorRegistration({ onBack }: { onBack: () => void }) {
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [contractorId, setContractorId] = useState("");
   const [password, setPassword] = useState("");
@@ -24,6 +25,7 @@ export function ContractorRegistration({ onBack }: { onBack: () => void }) {
       await apiRequest("/api/auth/register/contractors", undefined, {
         method: "POST",
         body: JSON.stringify({
+          name: name.trim(),
           email: email.trim(),
           contractorId: contractorId.trim(),
           password,
@@ -109,6 +111,18 @@ export function ContractorRegistration({ onBack }: { onBack: () => void }) {
                 </p>
               </div>
               <form onSubmit={submit} className="space-y-4">
+                <label className="block">
+                  <span className="label">Nombre completo</span>
+                  <input
+                    className="field"
+                    autoComplete="name"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="Nombre y apellidos"
+                    maxLength={191}
+                    required
+                  />
+                </label>
                 <label className="block">
                   <span className="label">Correo electrónico</span>
                   <input

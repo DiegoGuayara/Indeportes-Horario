@@ -13,7 +13,7 @@ export const submitContractorRegistrationController: RequestHandler = async (req
   try {
     const registration = await submitContractorRegistration(req.body);
     res.status(201).json({
-      data: { email: registration.email, contractorId: registration.contractorId },
+      data: { name: registration.name, email: registration.email, contractorId: registration.contractorId },
       message: "Solicitud recibida. El administrador debe aprobarla antes de que puedas iniciar sesión.",
     });
   } catch (error) {

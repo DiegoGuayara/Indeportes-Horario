@@ -47,9 +47,18 @@ function validateContractorId(input: unknown) {
   return input.trim();
 }
 
+function validateName(input: unknown) {
+  if (typeof input !== "string" || !input.trim() || input.trim().length > 191) {
+    throw new UsersServiceError(400, "Debes enviar el nombre completo del contratista.");
+  }
+  return input.trim().replace(/\s+/g, " ");
+}
+
 export const createContractorAccount = async (input: unknown) => {
   const { email, password } = validateCredentials(input);
-  const contractorId = validateContractorId((input as Record<string, unknown>).contractorId);
+  const data = input as Record<string, unknown>;
+  const contractorId = validateContractorId(data.contractorId);
+  const name = validateName(data.name);
 
   const normalizedEmail = email;
   const normalizedContractorId = contractorId;
@@ -67,6 +76,7 @@ export const createContractorAccount = async (input: unknown) => {
   try {
     return await createContractorUser({
       email: normalizedEmail,
+      name,
       passwordHash,
       contractorId: normalizedContractorId,
     });
@@ -80,7 +90,9 @@ export const createContractorAccount = async (input: unknown) => {
 
 export const submitContractorRegistration = async (input: unknown) => {
   const { email, password } = validateCredentials(input);
-  const contractorId = validateContractorId((input as Record<string, unknown>).contractorId);
+  const data = input as Record<string, unknown>;
+  const contractorId = validateContractorId(data.contractorId);
+  const name = validateName(data.name);
 
   if (await findUserByEmail(email)) {
     throw new UsersServiceError(409, "Ya existe una cuenta o solicitud con ese correo.");
@@ -91,7 +103,7 @@ export const submitContractorRegistration = async (input: unknown) => {
 
   const passwordHash = await bcrypt.hash(password, 12);
   try {
-    return await createContractorRegistration({ email, passwordHash, contractorId });
+    return await createContractorRegistration({ email, name, passwordHash, contractorId });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
       throw new UsersServiceError(409, "Ya existe una solicitud con esos datos.");

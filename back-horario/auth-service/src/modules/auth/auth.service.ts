@@ -47,6 +47,7 @@ export const login = async (email: string, password: string) => {
     expiresIn: 3600,
     user: {
       id: user.id,
+      name: user.name,
       email: user.email,
       role: user.role,
       contractorId: user.contractorId,

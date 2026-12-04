@@ -12,6 +12,7 @@ export const findUserByContractorId = (contractorId: string) =>
 
 export const createContractorUser = (data: {
   email: string;
+  name: string;
   passwordHash: string;
   contractorId: string;
 }) =>
@@ -22,6 +23,7 @@ export const createContractorUser = (data: {
     },
     select: {
       id: true,
+      name: true,
       email: true,
       role: true,
       contractorId: true,
@@ -48,6 +50,7 @@ export const createGuardUser = (data: {
 
 export const createContractorRegistration = (data: {
   email: string;
+  name: string;
   passwordHash: string;
   contractorId: string;
 }) =>
@@ -55,6 +58,7 @@ export const createContractorRegistration = (data: {
     data: { ...data, role: "CONTRACTOR", isApproved: false },
     select: {
       id: true,
+      name: true,
       email: true,
       role: true,
       contractorId: true,
@@ -68,6 +72,7 @@ export const findPendingContractorRegistrations = () =>
     where: { role: "CONTRACTOR", isApproved: false },
     select: {
       id: true,
+      name: true,
       email: true,
       contractorId: true,
       createdAt: true,

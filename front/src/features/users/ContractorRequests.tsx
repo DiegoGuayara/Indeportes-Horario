@@ -4,6 +4,7 @@ import { apiRequest, type ApiError } from "../../lib/api";
 
 type ContractorRequest = {
   id: string;
+  name: string | null;
   email: string;
   contractorId: string;
   createdAt: string;
@@ -155,7 +156,12 @@ export function ContractorRequests({
               className="flex flex-col justify-between gap-4 px-5 py-5 sm:flex-row sm:items-center sm:px-6"
             >
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-800">
+                {request.name && (
+                  <p className="truncate text-sm font-semibold text-slate-800">
+                    {request.name}
+                  </p>
+                )}
+                <p className="truncate text-xs text-slate-600">
                   {request.email}
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">

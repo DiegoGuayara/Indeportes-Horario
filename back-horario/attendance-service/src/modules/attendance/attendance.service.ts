@@ -37,11 +37,8 @@ const SITE = {
 } as const;
 const qrIssuer = "indeportes-attendance";
 const qrAudience = "indeportes-attendance-checkin";
-const qrLifetimeSeconds = 60;
 
-export const issueAttendanceQr = async (guardId: string) => {
-  const now = Math.floor(Date.now() / 1000);
-  const expiresAt = new Date((now + qrLifetimeSeconds) * 1000).toISOString();
+export const issueAttendanceQr = async () => {
   const token = await new SignJWT({
     purpose: "attendance-checkin",
     siteId: SITE.id,
@@ -49,16 +46,13 @@ export const issueAttendanceQr = async (guardId: string) => {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuer(qrIssuer)
     .setAudience(qrAudience)
-    .setSubject(guardId)
-    .setIssuedAt(now)
-    .setExpirationTime(now + qrLifetimeSeconds)
+    .setSubject(SITE.id)
     .sign(jwtKey);
 
   return {
     token,
-    expiresAt,
     siteId: SITE.id,
-    expiresInSeconds: qrLifetimeSeconds,
+    fixed: true,
   };
 };
 
@@ -146,7 +140,6 @@ const verifyAttendanceQr = async (token: string) => {
       algorithms: ["HS256"],
       issuer: qrIssuer,
       audience: qrAudience,
-      maxTokenAge: `${qrLifetimeSeconds}s`,
     });
     if (
       payload.purpose !== "attendance-checkin" ||
