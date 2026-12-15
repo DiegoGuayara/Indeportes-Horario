@@ -38,7 +38,15 @@ function getCurrentPosition() {
   });
 }
 
-export function AttendanceCheckIn({ session }: { session: Session }) {
+export function AttendanceCheckIn({
+  session,
+  attendanceQrToken,
+  onQrHandled,
+}: {
+  session: Session;
+  attendanceQrToken?: string | null;
+  onQrHandled?: () => void;
+}) {
   const [events, setEvents] = useState<AttendanceEvent[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [isScanning, setIsScanning] = useState(false);
@@ -49,6 +57,7 @@ export function AttendanceCheckIn({ session }: { session: Session }) {
   const controlsRef = useRef<IScannerControls | null>(null);
   const handledQrRef = useRef(false);
   const submittingRef = useRef(false);
+  const autoAttemptedRef = useRef(false);
 
   const loadEvents = useCallback(async () => {
     setHistoryLoading(true);
@@ -103,6 +112,7 @@ export function AttendanceCheckIn({ session }: { session: Session }) {
         setNotice(
           `${formatEventType(result.data.eventType)} registrada. Ubicación verificada a ${result.location.distanceMeters} m de la sede.`,
         );
+        onQrHandled?.();
       } catch (cause) {
         setError(
           cause instanceof Error
@@ -114,8 +124,14 @@ export function AttendanceCheckIn({ session }: { session: Session }) {
         setSubmitting(false);
       }
     },
-    [nextEventType, session.accessToken],
+    [nextEventType, onQrHandled, session.accessToken],
   );
+
+  useEffect(() => {
+    if (!attendanceQrToken || historyLoading || autoAttemptedRef.current) return;
+    autoAttemptedRef.current = true;
+    void submitQr(attendanceQrToken);
+  }, [attendanceQrToken, historyLoading, submitQr]);
 
   useEffect(() => {
     if (!isScanning || !videoRef.current) return;
@@ -173,7 +189,9 @@ export function AttendanceCheckIn({ session }: { session: Session }) {
             Registro de asistencia
           </h2>
           <p className="mt-1 text-xs text-slate-500">
-            Escanea el QR que muestra el vigilante desde su celular.
+            {attendanceQrToken
+              ? "QR de la sede detectado. Preparando tu marcación con ubicación."
+              : "Escanea el QR de la sede desde tu celular para registrar la asistencia."}
           </p>
         </div>
         <span className="inline-flex w-fit items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
@@ -210,12 +228,17 @@ export function AttendanceCheckIn({ session }: { session: Session }) {
                 Registra tu {nextEventType === "ENTRY" ? "entrada" : "salida"}
               </p>
               <p className="mt-1 max-w-sm text-xs leading-5 text-slate-500">
-                Necesitarás permitir la cámara y la ubicación. La marcación solo
-                se acepta cerca de la sede.
+                {attendanceQrToken
+                  ? "Permite la ubicación cuando el navegador la solicite. La marcación solo se acepta cerca de la sede."
+                  : "Escanea el QR de la sede y permite la ubicación. La marcación solo se acepta cerca de la sede."}
               </p>
               <button
                 className="primary-button mt-4"
-                onClick={startScanning}
+                onClick={() =>
+                  attendanceQrToken
+                    ? void submitQr(attendanceQrToken)
+                    : startScanning()
+                }
                 disabled={historyLoading || submitting}
               >
                 {submitting ? (
@@ -224,7 +247,9 @@ export function AttendanceCheckIn({ session }: { session: Session }) {
                   </>
                 ) : (
                   <>
-                    Escanear código QR <Icon name="arrow" size={17} />
+                    {attendanceQrToken
+                      ? `Reintentar ${nextEventType === "ENTRY" ? "entrada" : "salida"}`
+                      : "Escanear QR de la sede"} <Icon name="arrow" size={17} />
                   </>
                 )}
               </button>

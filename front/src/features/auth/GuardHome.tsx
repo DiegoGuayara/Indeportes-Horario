@@ -33,7 +33,9 @@ export function GuardHome({
         "/api/attendance/qr/current",
         session.accessToken,
       );
-      const image = await QRCode.toDataURL(response.data.token, {
+      const attendanceUrl = new URL(window.location.origin);
+      attendanceUrl.searchParams.set("attendanceQr", response.data.token);
+      const image = await QRCode.toDataURL(attendanceUrl.toString(), {
         width: 280,
         margin: 1,
         errorCorrectionLevel: "M",
@@ -107,8 +109,8 @@ export function GuardHome({
             Código QR de la sede
           </h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-500">
-            Mantén esta pantalla abierta para que cada contratista escanee el
-            código desde su celular y registre su entrada o salida.
+            Comparte este código fijo para que cada contratista abra la
+            asistencia desde la cámara de su celular y registre su jornada.
           </p>
 
           <div className="mx-auto mt-7 flex min-h-74 max-w-[320px] items-center justify-center rounded-2xl border border-slate-100 bg-slate-50 p-4">
@@ -127,8 +129,9 @@ export function GuardHome({
             )}
           </div>
           <p className="mt-4 text-xs text-slate-500">
-            Este es el código fijo de la sede. El contratista debe escanearlo
-            estando en el lugar y permitir la ubicación de su celular.
+            Al escanearlo se abre la página de asistencia. Si hace falta,
+            iniciará sesión y después se solicitará permiso para consultar la
+            ubicación del celular.
           </p>
           {error && (
             <div
@@ -153,8 +156,9 @@ export function GuardHome({
               className="mt-0.5 shrink-0 text-emerald-700"
             />
             <p className="text-xs leading-5 text-slate-600">
-              El código permanece igual. Cada marcación valida desde el
-              servidor la ubicación reportada y el orden de entrada y salida.
+              El código permanece igual. Cada marcación requiere una cuenta de
+              contratista, ubicación cercana a la sede y el orden correcto de
+              entrada y salida.
             </p>
           </div>
         </div>

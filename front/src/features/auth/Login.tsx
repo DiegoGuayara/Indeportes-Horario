@@ -179,8 +179,8 @@ export function Login({
               className="mt-0.5 shrink-0 text-emerald-700"
             />
             <p className="text-xs leading-5 text-slate-500">
-              Acceso protegido para personal autorizado. Si necesitas ayuda con
-              tu cuenta, contacta al administrador.
+              Acceso protegido para personal autorizado. Si abriste asistencia
+              desde el QR, al iniciar sesión continuarás con tu marcación.
             </p>
           </div>
           <p className="mt-6 text-center text-xs text-slate-500">

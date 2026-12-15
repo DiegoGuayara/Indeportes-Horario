@@ -17,10 +17,14 @@ export function Dashboard({
   session,
   onLogout,
   onUserUpdated,
+  attendanceQrToken,
+  onAttendanceQrHandled,
 }: {
   session: Session;
   onLogout: () => void;
   onUserUpdated: (user: User) => void;
+  attendanceQrToken?: string | null;
+  onAttendanceQrHandled?: () => void;
 }) {
   const isAdmin = session.user.role === "ADMIN";
   const [activeView, setActiveView] = useState<
@@ -436,7 +440,13 @@ export function Dashboard({
                 />
               </section>
 
-              {!isAdmin && <AttendanceCheckIn session={session} />}
+              {!isAdmin && (
+                <AttendanceCheckIn
+                  session={session}
+                  attendanceQrToken={attendanceQrToken}
+                  onQrHandled={onAttendanceQrHandled}
+                />
+              )}
 
               <section className="mt-8 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_3px_16px_rgba(15,23,42,.025)]">
                 <div className="flex flex-col justify-between gap-4 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:px-6">
